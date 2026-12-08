@@ -303,6 +303,7 @@ Roteiros em `.claude/skills/` que o Claude carrega quando a tarefa combina (ou q
 | `novo-evento` | Evento entre serviços: contrato `V1`, Outbox, topologia (código e `definitions.json`), consumidor idempotente e DLQ |
 | `infra-local` | Mudanças em `deploy/`: container com healthcheck, `.env.example`, docs e roteiro de teste manual |
 | `abrir-pr` | Conferir a entrega, commitar e abrir o PR para a `develop` com título, corpo e checklist no padrão; acompanhar o CI |
+| `executar-tarefa` | Só via `/executar-tarefa [E<n> T<n>]`: pega a próxima tarefa `Pendentes` do quadro no Notion, move para `Em andamento`, cria a branch, desenvolve, revisa contra o card e abre o PR (usa as skills acima em cada etapa) |
 
 ---
 
