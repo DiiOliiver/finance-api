@@ -280,6 +280,19 @@ Configurados em [`.claude/settings.json`](.claude/settings.json), com scripts ba
 
 Os hooks valem para as ações do Claude. Commits feitos direto no terminal não passam por eles.
 
+### Skills do Claude Code
+
+Roteiros em `.claude/skills/` que o Claude carrega quando a tarefa combina (ou que você chama com `/<nome>`). Juntam o `CLAUDE.md`, as rules e o padrão dos PRs já entregues:
+
+| Skill | Quando usar |
+|---|---|
+| `iniciar-tarefa` | Começar uma tarefa do quadro (`E2 · T1`): atualiza a `develop`, cria a branch, lê a etapa e os docs, monta o plano |
+| `novo-caso-de-uso` | Funcionalidade de ponta a ponta num serviço: domain → application → infra, `UseCaseConfig` e testes de cada camada |
+| `adaptador-externo` | Chamada a outro serviço, RustFS ou Claude: porta, adaptador com circuit breaker e fallback, YAML e teste com WireMock |
+| `novo-evento` | Evento entre serviços: contrato `V1`, Outbox, topologia (código e `definitions.json`), consumidor idempotente e DLQ |
+| `infra-local` | Mudanças em `deploy/`: container com healthcheck, `.env.example`, docs e roteiro de teste manual |
+| `abrir-pr` | Conferir a entrega, commitar e abrir o PR para a `develop` com título, corpo e checklist no padrão; acompanhar o CI |
+
 ---
 
 ## Fluxo de trabalho
