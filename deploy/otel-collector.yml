@@ -1,0 +1,47 @@
+# OpenTelemetry Collector: recebe a telemetria dos serviços por OTLP e encaminha os traces ao Jaeger.
+# Os serviços passam a exportar para cá na Etapa 9 (OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318).
+# As métricas de negócio não passam pelo Collector: o Prometheus coleta direto o /actuator/prometheus.
+extensions:
+  # Usada pelo healthcheck do container (GET http://localhost:13133/)
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  # Protege o container de estourar a memória sob carga
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 256
+    spike_limit_mib: 64
+  batch: {}
+
+exporters:
+  # Jaeger v2 recebe OTLP nativamente; dentro da rede Docker não há TLS
+  otlp_grpc/jaeger:
+    endpoint: jaeger:4317
+    tls:
+      insecure: true
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp_grpc/jaeger]
+  telemetry:
+    # Métricas internas do Collector na 8888, coletadas pelo Prometheus
+    metrics:
+      readers:
+        - pull:
+            exporter:
+              prometheus:
+                host: 0.0.0.0
+                port: 8888

@@ -295,13 +295,13 @@ deploy/
 │   └── create-buckets.sh        cria o bucket "receipts"; executado pelo serviço rustfs-buckets
 ├── scripts/
 │   └── smoke-test.sh            confere containers, painéis e uma operação real em cada serviço (OK/FAIL por item)
-├── otel-collector.yml           recebe OTLP e envia para o Jaeger
-├── prometheus.yml               de onde coletar métricas (cada serviço /actuator/prometheus)
+├── otel-collector.yml           recebe OTLP e envia para o Jaeger (healthcheck via busybox do otel-collector-tools)
+├── prometheus.yml               de onde coletar métricas (Prometheus e Collector; serviços na Etapa 9)
 └── grafana/
     ├── provisioning/
-    │   ├── datasources/datasources.yml
-    │   └── dashboards/dashboards.yml
-    └── dashboards/
+    │   ├── datasources/datasources.yml   Prometheus e Jaeger, com uid fixo
+    │   └── dashboards/dashboards.yml     carrega os JSON de grafana/dashboards/
+    └── dashboards/              dashboards versionados (Etapa 9)
         ├── overview.json
         ├── circuit-breakers.json
         └── rabbitmq.json

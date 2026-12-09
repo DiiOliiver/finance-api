@@ -83,6 +83,35 @@ mail_exists() {
   curl -s "http://localhost:8025/api/v1/search?query=subject:$MARKER" | grep -q '"messages_count":[1-9]'
 }
 mail_roundtrip() { send_mail && sleep 1 && mail_exists; }
+
+# Repete um teste por até N segundos (dados que chegam por lote ou por coleta periódica).
+retry() { local secs="$1" i; shift; for i in $(seq 1 "$secs"); do "$@" && return 0; sleep 1; done; return 1; }
+
+# Envia um span por OTLP/HTTP ao Collector com service.name único e procura o serviço no Jaeger.
+send_span() {
+  local now trace span
+  now="$(date +%s)000000000"
+  trace="$(printf '%032x' "$(date +%s)")"
+  span="$(printf '%016x' "$$")"
+  curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:4318/v1/traces \
+    -H 'content-type: application/json' --data-binary @- <<EOF | grep -qx 200
+{"resourceSpans":[{"resource":{"attributes":[{"key":"service.name","value":{"stringValue":"$MARKER"}}]},
+"scopeSpans":[{"spans":[{"traceId":"$trace","spanId":"$span","name":"smoke","kind":1,
+"startTimeUnixNano":"$now","endTimeUnixNano":"$now"}]}]}]}
+EOF
+}
+jaeger_has_service() { curl -s http://localhost:16686/api/services | grep -q "\"$MARKER\""; }
+trace_roundtrip() { send_span && retry 15 jaeger_has_service; }
+
+# Consulta instantânea no Prometheus; "$2" opcional é o instante (epoch) da consulta.
+prom_value_1() {
+  curl -s http://localhost:9090/api/v1/query --data-urlencode "query=$1" ${2:+--data-urlencode "time=$2"} |
+    grep -q '"value":\[[0-9.]*,"1"\]'
+}
+
+grafana_api() { curl -s -u "$GRAFANA_ADMIN_USER:$GRAFANA_ADMIN_PASSWORD" "$@"; }
+datasource_ok() { grafana_api "http://localhost:3000/api/datasources/uid/$1/health" | grep -q '"status":"OK"'; }
+grafana_folder_exists() { http_200 -u "$GRAFANA_ADMIN_USER:$GRAFANA_ADMIN_PASSWORD" "http://localhost:3000/api/folders/$MARKER"; }
 rs_primary()     { mongo_eval 'rs.status().myState' | grep -qx 1; }
 s3_upload()      { echo "$MARKER" | aws_s3 s3 cp - "s3://$RUSTFS_BUCKET_RECEIPTS/smoke/$MARKER.txt"; }
 
@@ -112,19 +141,34 @@ check "panel 8025" http_200 http://localhost:8025/
 check "readyz" http_200 http://localhost:8025/readyz
 check "SMTP 1025 delivers to panel" mail_roundtrip
 
+echo "--- Observability"
+check "Jaeger UI 16686" http_200 http://localhost:16686/
+check "OTLP 4318 -> Collector -> Jaeger" trace_roundtrip
+check "Prometheus ready 9090" http_200 http://localhost:9090/-/ready
+check "Prometheus scrapes otel-collector" retry 30 prom_value_1 'up{job="otel-collector"}'
+check "Grafana health 3000" http_200 http://localhost:3000/api/health
+check "Grafana datasource prometheus" datasource_ok prometheus
+check "Grafana datasource jaeger" datasource_ok jaeger
+
 if $PERSISTENCE; then
   echo "--- Persistence (down + up)"
+  grafana_api -X POST -H 'content-type: application/json' \
+    -d "{\"uid\":\"$MARKER\",\"title\":\"$MARKER\"}" http://localhost:3000/api/folders >/dev/null
+  BEFORE_RESTART="$(date +%s)"
   "${DC[@]}" down >/dev/null 2>&1
   "${DC[@]}" up -d >/dev/null 2>&1
   wait_healthy || fail "containers still starting after 180 s"
   check_containers
   check "object survives restart" aws_s3 s3api head-object --bucket "$RUSTFS_BUCKET_RECEIPTS" --key "smoke/$MARKER.txt"
   check "email survives restart" mail_exists
+  check "Grafana folder survives restart" grafana_folder_exists
+  check "Prometheus samples survive restart" prom_value_1 'up{job="prometheus"}' "$BEFORE_RESTART"
 fi
 
 # Limpeza dos dados de teste.
 aws_s3 s3 rm "s3://$RUSTFS_BUCKET_RECEIPTS/smoke/$MARKER.txt" >/dev/null 2>&1
 curl -s -X DELETE "http://localhost:8025/api/v1/search?query=subject:$MARKER" >/dev/null
+grafana_api -X DELETE "http://localhost:3000/api/folders/$MARKER" >/dev/null
 
 echo "---"
 if [ "$FAILURES" -eq 0 ]; then echo "Smoke test passed"; else echo "Smoke test failed: $FAILURES check(s)"; fi
