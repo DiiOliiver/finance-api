@@ -13,4 +13,24 @@
     <!-- Biblioteca comum (jar simples): sem spring-boot-maven-plugin, que é só dos serviços -->
     <artifactId>financas-commons</artifactId>
     <description>Utilitários técnicos compartilhados: exceções base, Problem Details e tracing do RabbitMQ</description>
+
+    <dependencies>
+        <!-- Opcional: o handler de Problem Details só é ativado em serviços que já trazem o Spring MVC -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
 </project>

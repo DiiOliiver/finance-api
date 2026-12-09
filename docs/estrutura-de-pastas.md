@@ -125,10 +125,13 @@ shared/
     ├── pom.xml
     └── src/main/java/br/com/finance/commons/
         ├── exception/
-        │   ├── BusinessException.java       ← base das exceções de negócio (ignorada pelo CB)
+        │   ├── BusinessException.java       ← base das exceções de negócio (ignorada pelo CB) → 422
+        │   ├── ResourceNotFoundException.java ← recurso inexistente → 404
         │   └── ServiceUnavailableException.java
         ├── web/
-        │   └── ProblemDetailsHandler.java   ← respostas de erro padronizadas (RFC 9457)
+        │   ├── ProblemDetailsHandler.java   ← respostas de erro padronizadas (RFC 9457)
+        │   └── ProblemDetailsAutoConfiguration.java ← registra o handler em todo serviço web
+        │                                      (META-INF/spring/...AutoConfiguration.imports)
         └── observability/
             └── RabbitTracingConfig.java     ← propaga o trace nas mensagens
 ```
