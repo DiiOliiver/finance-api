@@ -64,7 +64,7 @@ Cada tarefa de uma etapa segue o fluxo **develop → branch → pull request →
 
 Serve de **molde** para todos os outros.
 
-- [ ] **domain:** `Account`, `AccountId` (UUID), `Amount`, `Currency`, exceções de negócio.
+- [x] **domain:** `Account`, `AccountId` (UUID), `Amount`, `Currency`, exceções de negócio.
 - [ ] **application:** `CreateAccountUseCase`, `GetAccountUseCase`, `AccountRepositoryPort`.
 - [ ] **infra:**
   - `AccountController` com respostas de erro em Problem Details
