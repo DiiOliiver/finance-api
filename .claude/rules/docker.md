@@ -24,3 +24,7 @@ paths:
 - Credenciais vêm do `.env` (`${MONGO_ROOT_PASSWORD}`). Nenhum segredo escrito no YAML.
 - Uma rede única `finance-net` para infra e serviços.
 - Toda variável nova é documentada em `deploy/.env.example` e no `README.md`.
+- Serviço novo ganha uma verificação no `deploy/scripts/smoke-test.sh`, que é o teste do ambiente local.
+
+## Comandos
+- Para inspecionar, use saídas curtas: `logs --tail 30 <servico>`, `ps -a --format 'table {{.Service}}\t{{.Status}}'` e `config -q`. Nunca despeje logs ou o `config` inteiros.

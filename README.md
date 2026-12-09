@@ -155,7 +155,7 @@ Para ativar um perfil: `SPRING_PROFILES_ACTIVE=local`.
 
 ### Opção A — Só a infraestrutura (para rodar os serviços pela IDE)
 
-Sobe MongoDB, RabbitMQ, RustFS, OTel Collector, Jaeger, Prometheus e Grafana:
+Sobe MongoDB, RabbitMQ, RustFS, Mailpit, OTel Collector, Jaeger, Prometheus e Grafana:
 
 ```bash
 docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
@@ -167,7 +167,19 @@ Confira se tudo está saudável:
 docker compose -f deploy/docker-compose.yml ps -a
 ```
 
-Todos os serviços devem aparecer como `healthy`, exceto o `rabbitmq-definitions`: ele só importa as exchanges do `deploy/rabbitmq/definitions.json` pela API do RabbitMQ e termina com `Exited (0)`. Por isso não use `up --wait`: o Compose trata esse container encerrado como falha e retorna erro, mesmo com tudo saudável.
+Todos os serviços devem aparecer como `healthy`, exceto as tarefas de execução única, que terminam com `Exited (0)`:
+
+- `rabbitmq-definitions`: importa as exchanges do `deploy/rabbitmq/definitions.json` pela API do RabbitMQ;
+- `rustfs-buckets`: cria o bucket de comprovantes (`RUSTFS_BUCKET_RECEIPTS`) no RustFS com o `deploy/rustfs/create-buckets.sh`.
+
+Por isso não use `up --wait`: o Compose trata esses containers encerrados como falha e retorna erro, mesmo com tudo saudável.
+
+Para uma conferência completa, rode o smoke test (no Git Bash). Ele espera os healthchecks e testa uma operação real em cada serviço: replica set e transação no Mongo, exchange no RabbitMQ, upload no bucket do RustFS e envio de e-mail pelo Mailpit. A saída é uma linha `OK`/`FAIL` por item, e os dados de teste são apagados no fim:
+
+```bash
+deploy/scripts/smoke-test.sh                 # usa deploy/.env; aceita --env-file repetido, como o compose
+deploy/scripts/smoke-test.sh --persistence   # também faz down + up e confere que os dados continuam lá
+```
 
 **MongoDB em replica set.** O Mongo sobe como replica set de um nó (`rs0`), necessário para as transações da outbox. Na primeira subida o healthcheck inicia o replica set, então leva alguns segundos até ficar `healthy`. Para conectar:
 
@@ -177,6 +189,15 @@ Todos os serviços devem aparecer como `healthy`, exceto o `rabbitmq-definitions
 | Serviço rodando em container (`finance-net`) | `mongodb://<usuario>:<senha>@mongo:27017/<banco>?authSource=admin&directConnection=true` |
 
 O membro do replica set está registrado como `localhost:27017`; por isso, dentro da rede do Docker, é preciso `directConnection=true`.
+
+**RustFS e Mailpit.** Endereços para os serviços:
+
+| Destino | Serviço rodando na máquina (IDE) | Serviço rodando em container (`finance-net`) |
+|---|---|---|
+| RustFS (API S3, `pathStyleAccess`) | `http://localhost:9000` | `http://rustfs:9000` |
+| Mailpit (SMTP, sem autenticação) | `localhost:1025` | `mailpit:1025` |
+
+O console do RustFS fica em http://localhost:9001/rustfs/console/ (login com `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY`) e a caixa de entrada do Mailpit em http://localhost:8025. O Mailpit não entrega nada para fora: todo e-mail enviado para ele só aparece no painel.
 
 ### Opção B — Tudo em containers (infra + microsserviços)
 
@@ -404,6 +425,8 @@ http_server_requests_seconds_bucket
 | RabbitMQ (painel) | 15672 | `financas` / `financas` |
 | RustFS (API S3) | 9000 | `rustfsadmin` / `rustfsadmin` |
 | RustFS (console) | 9001 | `rustfsadmin` / `rustfsadmin` |
+| Mailpit (SMTP) | 1025 | — |
+| Mailpit (painel) | 8025 | — |
 | OTel Collector | 4317 (gRPC) / 4318 (HTTP) | — |
 | Jaeger | 16686 | — |
 | Prometheus | 9090 | — |

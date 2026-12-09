@@ -37,7 +37,7 @@ Fora disso, siga até o PR sem pedir confirmação: chamar `/executar-tarefa` j�
 ## 1. Escolher a tarefa pendente
 
 1. Confira o estado: `git status` (precisa estar limpo) e `gh pr list --state open`.
-2. Consulte o quadro com `Status` em `Pendentes` ou `Em andamento`, e `Tipo de tarefa` diferente de `História`.
+2. Consulte o quadro com `Status` em `Pendentes` ou `Em andamento`, e `Tipo de tarefa` diferente de `História`, pedindo só `url`, `Nome`, `Status`, `Tipo de tarefa` e `Prioridade`. Uma consulta à data source, sem `notion-search` nem `notion-fetch` no banco.
 3. Se houver tarefa `Em andamento`:
    - com PR aberto ou branch com trabalho não mergeado: pare e avise (não comece duas tarefas ao mesmo tempo);
    - com PR já mergeado na `develop` (`gh pr list --state merged --search "E<n> · T<n>"`): avise o usuário que o card ficou para trás e pergunte se deve movê-lo para `Concluídas` antes de seguir.

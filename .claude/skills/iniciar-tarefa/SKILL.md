@@ -10,8 +10,8 @@ Toda tarefa segue **develop → branch → pull request → develop**. Esta skil
 ## 1. Identificar a tarefa
 
 - Código no formato `E<etapa> · T<tarefa>` (ex.: `E2 · T1`). Na branch vira `e2-t1`.
-- Se o usuário deu só o código, procure o card no Notion (ferramentas `notion-*`, quando conectadas) para ter o título e o link; o link vai na seção "Tarefa" do PR. Sem Notion, peça o link ou deixe marcado para preencher no PR.
-- Leia a seção da etapa em `docs/etapas.md`: os itens `- [ ]` dizem o escopo e o "**Pronto quando:**" diz o critério de aceite.
+- Se o usuário deu só o código, ache o card no Notion para ter o título e o link (o link vai na seção "Tarefa" do PR). Não use `notion-search`: consulte direto o quadro com `notion-query-data-sources` na data source `collection://400e5cdf-651f-8028-b28a-000bd974e480`, filtrando `Nome` pelo prefixo `E<n> · T<n>` e pedindo só `url`, `Nome` e `Status` (colunas e status na skill `executar-tarefa`, seção "Quadro no Notion"). Depois, um único `notion-fetch` no card. Sem Notion, peça o link ou deixe marcado para preencher no PR.
+- Leia só a seção da etapa em `docs/etapas.md` (ache a linha com Grep e leia com `offset`/`limit`): os itens `- [ ]` dizem o escopo e o "**Pronto quando:**" diz o critério de aceite.
 - Correção de algo já mergeado usa o **mesmo código da tarefa original** (ex.: o PR #6 corrigiu o #5, ambos `E0 · T5`).
 
 ## 2. Criar a branch
@@ -48,7 +48,14 @@ Antes de planejar, leia só o que a tarefa toca:
 | Mongo / RabbitMQ / Spring / testes | a rule de mesmo nome em `.claude/rules/` |
 | `deploy/` ou Dockerfile | `.claude/rules/docker.md` e a skill `infra-local` |
 
-Confira também o que as tarefas anteriores deixaram anotado como pendente nos PRs ("Observações para revisão"): `gh pr list --state merged --limit 5` e `gh pr view <n>`.
+Confira também o que as tarefas anteriores deixaram anotado como pendente nos PRs, lendo só a seção "Observações para revisão" e não o PR inteiro:
+
+```bash
+gh pr list --state merged --limit 5 --json number,title -q '.[] | "\(.number) \(.title)"'
+gh pr view <n> --json body -q .body | sed -n '/## Observações para revisão/,$p'
+```
+
+Em docs longos (`README.md`, `docs/*.md`), localize o trecho com Grep e leia só ele com `offset`/`limit`. Depois que o usuário aprovar o plano, sugira um `/compact` antes de implementar: a leitura de contexto não precisa ficar na conversa.
 
 ## 4. Montar o plano
 

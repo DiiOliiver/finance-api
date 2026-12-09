@@ -27,19 +27,20 @@ Regras completas em `.claude/rules/docker.md`. Exemplo de referência: PR #7 (E1
 ## 3. Testar de verdade antes do PR
 
 ```bash
+docker info --format '{{.ServerVersion}}'    # engine no ar? senão, inicie o Docker Desktop e espere com Monitor
 docker compose -f deploy/docker-compose.yml --env-file deploy/.env config -q
 docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
-docker compose -f deploy/docker-compose.yml ps -a
+deploy/scripts/smoke-test.sh --persistence   # espera os healthchecks e testa tudo, uma linha OK/FAIL por item
 ```
 
-- Serviços `healthy` e sem reinícios; tarefas únicas `Exited (0)`; logs das tarefas com a mensagem de sucesso.
-- Painéis respondendo (RabbitMQ 15672, RustFS, Jaeger, Grafana) — com `curl` ou pela API, anotando o status.
-- Persistência: `down` + `up -d` e conferir que o dado gravado antes continua lá e tudo volta `healthy`.
-- Para o Mongo: o replica set `rs0` com nó primário e uma transação multi-documento funcionando (é o que a outbox exige).
+- **O teste é o `deploy/scripts/smoke-test.sh`.** Ele já cobre: containers `healthy` sem reinícios e tarefas únicas `Exited (0)`; painéis respondendo; replica set `rs0` primário e transação multi-documento no Mongo; exchanges do RabbitMQ; bucket e upload no RustFS; SMTP → painel no Mailpit; e, com `--persistence`, `down` + `up` mantendo os dados. Os dados de teste são apagados no fim.
+- **Serviço novo → nova verificação no script**, no mesmo padrão (`check "<nome>" <comando>`, uma operação real e não só a porta). Confira também que ele falha: rode uma vez com um valor errado (ex.: `--env-file` extra com um bucket inexistente) e veja o `FAIL`.
+- **Variável nova que o `deploy/.env` do usuário ainda não tem:** não edite o `.env`. Gere um arquivo extra no scratchpad com as linhas novas do `.env.example` e passe os dois, no compose e no script: `--env-file deploy/.env --env-file <scratchpad>/extra.env`. Sem isso até `ps` e `down` falham por `${VAR:?}` ausente. No fim, avise o usuário para copiar as linhas.
+- **Saídas curtas:** investigue com `logs --tail 30 <servico>` e `ps -a --format 'table {{.Service}}\t{{.Status}}'`, nunca logs inteiros. `config` sem `-q` só para conferir um trecho específico.
 - **Não use `up --wait`**: o Compose trata o container de tarefa única encerrado como falha e retorna erro mesmo com tudo saudável.
 - Desligar: `down` (mantém volumes) ou `down -v` (apaga).
 
-Anote versões (`docker version`, `docker compose version`) e o que foi observado: isso vai no checklist do PR, já que não há `./mvnw verify` cobrindo o compose.
+No checklist do PR, cole a saída do smoke test e as versões (`docker version`, `docker compose version`), já que não há `./mvnw verify` cobrindo o compose.
 
 ## 4. Docs no mesmo PR
 
