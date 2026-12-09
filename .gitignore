@@ -37,6 +37,8 @@ HELP.md
 *.iml
 *.ipr
 out/
+# A saída do IntelliJ não vale para o código-fonte: as portas de saída ficam em application/port/out.
+!**/src/**/out/
 
 ### Eclipse / STS ###
 .apt_generated
