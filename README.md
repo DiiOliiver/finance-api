@@ -174,6 +174,13 @@ Todos os serviços devem aparecer como `healthy`, exceto as tarefas de execuçã
 
 Por isso não use `up --wait`: o Compose trata esses containers encerrados como falha e retorna erro, mesmo com tudo saudável.
 
+Para uma conferência completa, rode o smoke test (no Git Bash). Ele espera os healthchecks e testa uma operação real em cada serviço: replica set e transação no Mongo, exchange no RabbitMQ, upload no bucket do RustFS e envio de e-mail pelo Mailpit. A saída é uma linha `OK`/`FAIL` por item, e os dados de teste são apagados no fim:
+
+```bash
+deploy/scripts/smoke-test.sh                 # usa deploy/.env; aceita --env-file repetido, como o compose
+deploy/scripts/smoke-test.sh --persistence   # também faz down + up e confere que os dados continuam lá
+```
+
 **MongoDB em replica set.** O Mongo sobe como replica set de um nó (`rs0`), necessário para as transações da outbox. Na primeira subida o healthcheck inicia o replica set, então leva alguns segundos até ficar `healthy`. Para conectar:
 
 | De onde | URI |
