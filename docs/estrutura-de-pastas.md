@@ -242,6 +242,18 @@ class UseCaseConfig {
 }
 ```
 
+### Criar e reconstruir entidades
+
+Cada entidade tem duas fábricas estáticas:
+
+- `create(...)`: usada pelo caso de uso para algo **novo**. Gera o UUID, lê a hora do `Clock` e aplica as regras de criação (ex.: saldo inicial não negativo).
+- `restore(...)`: usada só pelo mapper da persistência para reconstruir o que já está no banco. Não reaplica as regras de criação, porque o estado pode ter mudado legitimamente depois (ex.: saldo que ficou negativo).
+
+```java
+Account account = Account.create(userId, name, initialBalance, clock);   // caso de uso
+Account loaded  = Account.restore(id, userId, name, balance, createdAt); // mapper do Mongo
+```
+
 ### Particularidades por serviço
 
 | Serviço | Pastas extras em `infra/` |

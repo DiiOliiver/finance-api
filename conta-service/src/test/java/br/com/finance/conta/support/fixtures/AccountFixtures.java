@@ -1,8 +1,10 @@
 package br.com.finance.conta.support.fixtures;
 
+import br.com.finance.conta.application.dto.CreateAccountCommand;
 import br.com.finance.conta.domain.model.Account;
 import br.com.finance.conta.domain.model.Amount;
 import br.com.finance.conta.domain.model.Currency;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -20,6 +22,10 @@ public final class AccountFixtures {
 
     public static Amount brl(String value) {
         return Amount.of(value, Currency.BRL);
+    }
+
+    public static CreateAccountCommand aCreateAccountCommand() {
+        return new CreateAccountCommand(USER_ID, NAME, new BigDecimal("100.00"), Currency.BRL);
     }
 
     public static Account anAccount() {
