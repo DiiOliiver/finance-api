@@ -262,10 +262,28 @@ Ordem recomendada de subida:
 
 ### Testando rapidamente
 
-```bash
-# Saúde do serviço
-curl http://localhost:8082/actuator/health
+Direto no `conta-service` (enquanto o gateway não existe, o `X-User-Id` vai à mão; depois ele é preenchido pelo gateway a partir do token):
 
+```bash
+# Saúde e métricas
+curl http://localhost:8081/actuator/health
+curl http://localhost:8081/actuator/prometheus
+
+# Criar uma conta (201 + header Location)
+curl -i -X POST http://localhost:8081/accounts \
+  -H "Content-Type: application/json" \
+  -H "X-User-Id: 7f1c2a4e-3b5d-4c6e-8f90-1a2b3c4d5e6f" \
+  -d '{"name": "Conta Corrente", "initialBalance": 1000.00, "currency": "BRL"}'
+
+# Buscar a conta (404 em Problem Details se não existir)
+curl http://localhost:8081/accounts/<uuid>
+```
+
+A documentação OpenAPI de cada serviço fica em `/swagger-ui.html` (ex.: http://localhost:8081/swagger-ui.html).
+
+Pelo gateway (a partir da Etapa 10):
+
+```bash
 # Criar uma conta
 curl -X POST http://localhost:8080/api/accounts \
   -H "Content-Type: application/json" \

@@ -1,5 +1,6 @@
 package br.com.finance.conta.support.fixtures;
 
+import br.com.finance.conta.application.dto.AccountResponse;
 import br.com.finance.conta.application.dto.CreateAccountCommand;
 import br.com.finance.conta.domain.model.Account;
 import br.com.finance.conta.domain.model.Amount;
@@ -30,5 +31,9 @@ public final class AccountFixtures {
 
     public static Account anAccount() {
         return Account.create(USER_ID, NAME, brl("100.00"), FIXED_CLOCK);
+    }
+
+    public static AccountResponse anAccountResponse() {
+        return AccountResponse.from(anAccount());
     }
 }

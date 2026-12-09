@@ -6,6 +6,7 @@ import br.com.finance.conta.application.port.out.AccountRepositoryPort;
 import br.com.finance.conta.application.usecase.CreateAccountService;
 import br.com.finance.conta.application.usecase.GetAccountService;
 import java.time.Clock;
+import java.time.ZoneOffset;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -13,9 +14,10 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 class UseCaseConfig {
 
+    // Precisão de milissegundos, a mesma que o Mongo guarda: o POST e o GET devolvem o mesmo createdAt.
     @Bean
     Clock clock() {
-        return Clock.systemUTC();
+        return Clock.tickMillis(ZoneOffset.UTC);
     }
 
     @Bean
