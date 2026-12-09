@@ -51,11 +51,12 @@ Cada tarefa de uma etapa segue o fluxo **develop → branch → pull request →
   - MongoDB como **replica set** de um nó (necessário para transações)
   - RabbitMQ com painel de gerenciamento e `definitions.json`
   - RustFS + script que cria o bucket `receipts`
+  - Mailpit (SMTP falso) para os e-mails locais
   - OpenTelemetry Collector, Jaeger, Prometheus, Grafana
 - [ ] `healthcheck` em todos os containers.
 - [ ] `.env.example` documentado.
 
-**Pronto quando:** `docker compose ps` mostra tudo `healthy` e os painéis abrem (RabbitMQ, RustFS, Jaeger, Grafana).
+**Pronto quando:** `docker compose ps` mostra tudo `healthy` e os painéis abrem (RabbitMQ, RustFS, Mailpit, Jaeger, Grafana).
 
 ---
 
@@ -106,7 +107,7 @@ Serve de **molde** para todos os outros.
 ## Etapa 5 — Serviços consumidores
 
 - [ ] `orcamento-service`: domínio `Budget` com regras de 80%/100% e consumo de eventos de transação.
-- [ ] `notificacao-service`: consome `budget.alert` / `budget.exceeded` e envia e-mail (MailHog/Mailpit em ambiente local).
+- [ ] `notificacao-service`: consome `budget.alert` / `budget.exceeded` e envia e-mail (Mailpit em ambiente local).
 
 **Pronto quando:** estourar um orçamento gera um e-mail visível no Mailpit.
 

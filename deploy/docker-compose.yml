@@ -90,9 +90,73 @@ services:
     networks:
       - finance-net
 
+  # Object storage compatível com S3 (comprovantes). API na 9000 e console web na 9001.
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:?defina RUSTFS_ACCESS_KEY no deploy/.env}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:?defina RUSTFS_SECRET_KEY no deploy/.env}
+      RUSTFS_CONSOLE_ENABLE: "true"
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - rustfs-data:/data
+    # A imagem traz curl; /health/ready responde 200 quando a API S3 aceita requisições
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:9000/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - finance-net
+
+  # Tarefa única: cria o bucket de comprovantes pela API S3 e termina.
+  # Não tem healthcheck por não ficar em execução; o script é idempotente.
+  rustfs-buckets:
+    image: amazon/aws-cli:2.43.5
+    depends_on:
+      rustfs:
+        condition: service_healthy
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:?defina RUSTFS_ACCESS_KEY no deploy/.env}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:?defina RUSTFS_SECRET_KEY no deploy/.env}
+      RUSTFS_BUCKET_RECEIPTS: ${RUSTFS_BUCKET_RECEIPTS:?defina RUSTFS_BUCKET_RECEIPTS no deploy/.env}
+    volumes:
+      - ./rustfs/create-buckets.sh:/scripts/create-buckets.sh:ro
+    entrypoint: ["bash", "/scripts/create-buckets.sh"]
+    restart: "no"
+    networks:
+      - finance-net
+
+  # Servidor SMTP falso para os e-mails locais: SMTP na 1025 e caixa de entrada web na 8025.
+  # Aceita qualquer remetente, sem autenticação, e não entrega nada para fora.
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    environment:
+      # Guarda os e-mails no volume, para não sumirem ao recriar o container
+      MP_DATABASE: /data/mailpit.db
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    volumes:
+      - mailpit-data:/data
+    # Comando de checagem da própria imagem (consulta o /readyz do painel)
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - finance-net
+
 volumes:
   mongo-data:
   rabbitmq-data:
+  rustfs-data:
+  mailpit-data:
 
 networks:
   finance-net:

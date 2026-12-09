@@ -285,14 +285,14 @@ src/test/resources/
 ```
 deploy/
 ├── .env.example                 modelo das variáveis (copiar para .env)
-├── docker-compose.yml           infraestrutura: mongo, rabbitmq, rustfs, otel, jaeger, prometheus, grafana
+├── docker-compose.yml           infraestrutura: mongo, rabbitmq, rustfs, mailpit, otel, jaeger, prometheus, grafana
 ├── docker-compose.services.yml  os microsserviços (opcional)
 ├── mongo/
 │   └── init-replica-set.js      healthcheck que inicia o replica set (necessário para transações)
 ├── rabbitmq/
 │   └── definitions.json         exchanges, filas e DLQs; importado pelo serviço rabbitmq-definitions
 ├── rustfs/
-│   └── create-buckets.sh        cria o bucket "receipts"
+│   └── create-buckets.sh        cria o bucket "receipts"; executado pelo serviço rustfs-buckets
 ├── otel-collector.yml           recebe OTLP e envia para o Jaeger
 ├── prometheus.yml               de onde coletar métricas (cada serviço /actuator/prometheus)
 └── grafana/
