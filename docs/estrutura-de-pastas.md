@@ -254,6 +254,18 @@ Account account = Account.create(userId, name, initialBalance, clock);   // caso
 Account loaded  = Account.restore(id, userId, name, balance, createdAt); // mapper do Mongo
 ```
 
+### Persistência no Mongo
+
+Molde do `conta-service` (`infra/persistence/mongo/`):
+
+- `AccountDocument`: `record` com `@Document("accounts")`. O dinheiro usa `@Field(targetType = FieldType.DECIMAL128)` e a moeda é gravada como `String`.
+- `AccountMongoRepository`: interface do Spring Data, **package-private**.
+- `AccountRepositoryAdapter`: implementa a porta e também é package-private. O Spring o encontra pelo `@Component`.
+- `mapper/AccountDocumentMapper`: usa `toDocument` na gravação e `toDomain` (via `restore`) na leitura.
+- `migration/<Nome>ChangeUnit`: `@ChangeUnit` do Mongock com `order` sequencial (`001`, `002`...). O Mongock é ativado por `@EnableMongock` em `infra/config/MongockConfig`.
+
+No Spring Boot 4, as propriedades do driver estão em `spring.mongodb.*` (`uri`, `representation.uuid`), e as do Spring Data seguem em `spring.data.mongodb.*` (`auto-index-creation`).
+
 ### Particularidades por serviço
 
 | Serviço | Pastas extras em `infra/` |

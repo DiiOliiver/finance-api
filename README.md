@@ -153,6 +153,8 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
 
 Para ativar um perfil: `SPRING_PROFILES_ACTIVE=local`.
 
+No perfil `local`, os serviços leem as credenciais do Mongo das mesmas variáveis do `deploy/.env` (`MONGO_ROOT_USER` e `MONGO_ROOT_PASSWORD`). Exporte essas variáveis no terminal ou na configuração de execução da IDE antes de subir o serviço.
+
 ---
 
 ## Levantando o ambiente

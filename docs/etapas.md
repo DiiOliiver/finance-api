@@ -67,10 +67,10 @@ Serve de **molde** para todos os outros.
 - [x] **domain:** `Account`, `AccountId` (UUID), `Amount`, `Currency`, exceções de negócio.
 - [x] **application:** `CreateAccountUseCase`, `GetAccountUseCase`, `AccountRepositoryPort`.
 - [ ] **infra:**
-  - `AccountController` com respostas de erro em Problem Details
-  - `AccountDocument`, `AccountRepositoryAdapter`, mapper
-  - `representation.uuid: standard` no YAML
-  - Índices via Mongock
+  - [ ] `AccountController` com respostas de erro em Problem Details
+  - [x] `AccountDocument`, `AccountRepositoryAdapter`, mapper
+  - [x] `representation.uuid: standard` no YAML
+  - [x] Índices via Mongock
 - [ ] Actuator com `health` e `prometheus`.
 - [ ] Testes: domínio (JUnit), caso de uso (Mockito), repositório (Testcontainers) e regras de camada (ArchUnit).
 
