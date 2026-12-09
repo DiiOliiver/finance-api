@@ -47,14 +47,14 @@ Cada tarefa de uma etapa segue o fluxo **develop → branch → pull request →
 
 ## Etapa 1 — Ambiente local
 
-- [ ] `deploy/docker-compose.yml` com:
+- [x] `deploy/docker-compose.yml` com:
   - MongoDB como **replica set** de um nó (necessário para transações)
   - RabbitMQ com painel de gerenciamento e `definitions.json`
   - RustFS + script que cria o bucket `receipts`
   - Mailpit (SMTP falso) para os e-mails locais
   - OpenTelemetry Collector, Jaeger, Prometheus, Grafana
-- [ ] `healthcheck` em todos os containers.
-- [ ] `.env.example` documentado.
+- [x] `healthcheck` em todos os containers.
+- [x] `.env.example` documentado.
 
 **Pronto quando:** `docker compose ps` mostra tudo `healthy` e os painéis abrem (RabbitMQ, RustFS, Mailpit, Jaeger, Grafana).
 

@@ -133,6 +133,10 @@ RUSTFS_ACCESS_KEY=rustfsadmin
 RUSTFS_SECRET_KEY=rustfsadmin
 RUSTFS_BUCKET_RECEIPTS=receipts
 
+# Grafana (login do administrador, criado na primeira subida)
+GRAFANA_ADMIN_USER=financas
+GRAFANA_ADMIN_PASSWORD=financas
+
 # Observabilidade
 OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
 ```
@@ -170,11 +174,12 @@ docker compose -f deploy/docker-compose.yml ps -a
 Todos os serviços devem aparecer como `healthy`, exceto as tarefas de execução única, que terminam com `Exited (0)`:
 
 - `rabbitmq-definitions`: importa as exchanges do `deploy/rabbitmq/definitions.json` pela API do RabbitMQ;
-- `rustfs-buckets`: cria o bucket de comprovantes (`RUSTFS_BUCKET_RECEIPTS`) no RustFS com o `deploy/rustfs/create-buckets.sh`.
+- `rustfs-buckets`: cria o bucket de comprovantes (`RUSTFS_BUCKET_RECEIPTS`) no RustFS com o `deploy/rustfs/create-buckets.sh`;
+- `otel-collector-tools`: copia um `busybox` para o volume usado pelo healthcheck do OTel Collector, cuja imagem não tem shell nem `wget`.
 
 Por isso não use `up --wait`: o Compose trata esses containers encerrados como falha e retorna erro, mesmo com tudo saudável.
 
-Para uma conferência completa, rode o smoke test (no Git Bash). Ele espera os healthchecks e testa uma operação real em cada serviço: replica set e transação no Mongo, exchange no RabbitMQ, upload no bucket do RustFS e envio de e-mail pelo Mailpit. A saída é uma linha `OK`/`FAIL` por item, e os dados de teste são apagados no fim:
+Para uma conferência completa, rode o smoke test (no Git Bash). Ele espera os healthchecks e testa uma operação real em cada serviço: replica set e transação no Mongo, exchange no RabbitMQ, upload no bucket do RustFS, envio de e-mail pelo Mailpit, um span enviado ao OTel Collector e encontrado no Jaeger, a coleta do Prometheus e as fontes de dados do Grafana. A saída é uma linha `OK`/`FAIL` por item, e os dados de teste são apagados no fim:
 
 ```bash
 deploy/scripts/smoke-test.sh                 # usa deploy/.env; aceita --env-file repetido, como o compose
@@ -198,6 +203,15 @@ O membro do replica set está registrado como `localhost:27017`; por isso, dentr
 | Mailpit (SMTP, sem autenticação) | `localhost:1025` | `mailpit:1025` |
 
 O console do RustFS fica em http://localhost:9001/rustfs/console/ (login com `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY`) e a caixa de entrada do Mailpit em http://localhost:8025. O Mailpit não entrega nada para fora: todo e-mail enviado para ele só aparece no painel.
+
+**Observabilidade.** Os serviços mandam traces por OTLP ao Collector, que encaminha ao Jaeger; o Prometheus coleta métricas e o Grafana já vem com as fontes de dados Prometheus e Jaeger provisionadas (seção [Observabilidade](#observabilidade)).
+
+| Destino | Serviço rodando na máquina (IDE) | Serviço rodando em container (`finance-net`) |
+|---|---|---|
+| OTel Collector (OTLP/HTTP) | `http://localhost:4318` | `http://otel-collector:4318` |
+| OTel Collector (OTLP/gRPC) | `http://localhost:4317` | `http://otel-collector:4317` |
+
+O Jaeger guarda os traces em memória: eles somem ao recriar o container. Métricas do Prometheus e configurações do Grafana ficam em volumes.
 
 ### Opção B — Tudo em containers (infra + microsserviços)
 
@@ -398,7 +412,9 @@ Os testes não chamam a API do Claude (o `ChatModel` é sempre mockado), então 
 |---|---|---|
 | Jaeger | http://localhost:16686 | Ver o caminho de cada requisição (traces) |
 | Prometheus | http://localhost:9090 | Consultar métricas |
-| Grafana | http://localhost:3000 (admin/admin) | Dashboards e alertas |
+| Grafana | http://localhost:3000 (`GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD`) | Dashboards e alertas |
+
+Configuração em `deploy/`: `otel-collector.yml` (OTLP → Jaeger), `prometheus.yml` (alvos de coleta; os serviços entram na Etapa 9) e `grafana/` (fontes de dados e dashboards provisionados). O Jaeger está preso na 2.20, a última versão com a API HTTP usada pelo datasource Jaeger do Grafana.
 
 Métricas úteis no Prometheus:
 
@@ -430,7 +446,7 @@ http_server_requests_seconds_bucket
 | OTel Collector | 4317 (gRPC) / 4318 (HTTP) | — |
 | Jaeger | 16686 | — |
 | Prometheus | 9090 | — |
-| Grafana | 3000 | `admin` / `admin` |
+| Grafana | 3000 | `financas` / `financas` |
 
 ---
 

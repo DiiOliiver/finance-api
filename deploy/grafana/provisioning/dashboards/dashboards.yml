@@ -1,0 +1,11 @@
+# Carrega os dashboards versionados em deploy/grafana/dashboards/ (os JSON chegam na Etapa 9).
+apiVersion: 1
+
+providers:
+  - name: finance-api
+    folder: finance-api
+    type: file
+    # Dashboards vêm do Git: edições pela interface não são salvas
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards

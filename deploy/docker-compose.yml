@@ -152,11 +152,120 @@ services:
     networks:
       - finance-net
 
+  # Tarefa única: a imagem do Collector é distroless (sem shell, wget ou curl), então copia um
+  # busybox estático para um volume, que o healthcheck do Collector usa. Termina Exited (0).
+  otel-collector-tools:
+    image: busybox:1.37.0-musl
+    entrypoint: ["sh", "-c", "cp /bin/busybox /tools/busybox && chmod 755 /tools/busybox"]
+    volumes:
+      - otel-collector-tools:/tools
+    restart: "no"
+    networks:
+      - finance-net
+
+  # Recebe OTLP dos serviços (gRPC na 4317, HTTP na 4318) e encaminha os traces ao Jaeger.
+  # Configuração em deploy/otel-collector.yml.
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.166.0
+    command: ["--config=/etc/otelcol/config.yml"]
+    depends_on:
+      otel-collector-tools:
+        condition: service_completed_successfully
+      jaeger:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+    volumes:
+      - ./otel-collector.yml:/etc/otelcol/config.yml:ro
+      - otel-collector-tools:/tools:ro
+    # Extensão health_check (deploy/otel-collector.yml) consultada com o busybox copiado
+    healthcheck:
+      test: ["CMD", "/tools/busybox", "wget", "-q", "-O", "/dev/null", "http://localhost:13133/"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - finance-net
+
+  # Traces: painel e API na 16686. Recebe OTLP do Collector pela rede interna (sem porta publicada).
+  # Usa a configuração padrão da imagem, com armazenamento em memória: os traces somem ao recriar
+  # o container, o que basta para depuração local.
+  # Versão presa na 2.20: a partir da 2.21 o Jaeger não serve mais a API HTTP antiga
+  # (/api/services, /api/traces), que é a usada pelo datasource Jaeger do Grafana 13.
+  jaeger:
+    image: jaegertracing/jaeger:2.20.0
+    ports:
+      - "127.0.0.1:16686:16686"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:16686/"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - finance-net
+
+  # Métricas: painel e API na 9090. Alvos de coleta em deploy/prometheus.yml.
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:9090/-/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - finance-net
+
+  # Dashboards na 3000. Fontes de dados (Prometheus e Jaeger) e dashboards vêm provisionados
+  # de deploy/grafana/; o login de administrador vem do deploy/.env.
+  grafana:
+    image: grafana/grafana:13.4.0
+    depends_on:
+      prometheus:
+        condition: service_healthy
+      jaeger:
+        condition: service_healthy
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:?defina GRAFANA_ADMIN_USER no deploy/.env}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?defina GRAFANA_ADMIN_PASSWORD no deploy/.env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - finance-net
+
 volumes:
   mongo-data:
   rabbitmq-data:
   rustfs-data:
   mailpit-data:
+  otel-collector-tools:
+  prometheus-data:
+  grafana-data:
 
 networks:
   finance-net:
