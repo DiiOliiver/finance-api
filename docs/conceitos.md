@@ -188,6 +188,7 @@ Com vários departamentos, quando algo dá errado é preciso saber **onde**. Os 
 | **Prompt** | Instrução enviada ao modelo |
 | **Saída estruturada** | Pedir ao modelo uma resposta em formato fixo (JSON) para validar no código |
 | **Temperatura** | Controla a variação das respostas; 0 = mais previsível |
+| **Categorias** | Lista fechada do enum `Category`: `FOOD`, `HOUSING`, `TRANSPORT`, `HEALTH`, `EDUCATION`, `LEISURE`, `SHOPPING`, `BILLS`, `SALARY`, `INVESTMENTS`, `OTHER` e `UNCLASSIFIED`. A transação nasce `UNCLASSIFIED`, e uma resposta da IA fora da lista também vira `UNCLASSIFIED` |
 
 ### Containers
 
