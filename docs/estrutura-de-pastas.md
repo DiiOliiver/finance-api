@@ -127,7 +127,7 @@ shared/
         ├── exception/
         │   ├── BusinessException.java       ← base das exceções de negócio (ignorada pelo CB) → 422
         │   ├── ResourceNotFoundException.java ← recurso inexistente → 404
-        │   └── ServiceUnavailableException.java
+        │   └── ServiceUnavailableException.java ← dependência fora do ar (conta para o CB) → 503 + Retry-After
         ├── web/
         │   ├── ProblemDetailsHandler.java   ← respostas de erro padronizadas (RFC 9457)
         │   └── ProblemDetailsAutoConfiguration.java ← registra o handler em todo serviço web
