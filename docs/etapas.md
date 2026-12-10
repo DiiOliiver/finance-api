@@ -66,13 +66,13 @@ Serve de **molde** para todos os outros.
 
 - [x] **domain:** `Account`, `AccountId` (UUID), `Amount`, `Currency`, exceções de negócio.
 - [x] **application:** `CreateAccountUseCase`, `GetAccountUseCase`, `AccountRepositoryPort`.
-- [ ] **infra:**
+- [x] **infra:**
   - [x] `AccountController` com respostas de erro em Problem Details
   - [x] `AccountDocument`, `AccountRepositoryAdapter`, mapper
   - [x] `representation.uuid: standard` no YAML
   - [x] Índices via Mongock
 - [x] Actuator com `health` e `prometheus`.
-- [ ] Testes: domínio (JUnit), caso de uso (Mockito), repositório (Testcontainers) e regras de camada (ArchUnit).
+- [x] Testes: domínio (JUnit), caso de uso (Mockito), repositório (Testcontainers) e regras de camada (ArchUnit).
 
 **Pronto quando:** dá para criar e buscar uma conta via `curl`, e os UUIDs aparecem legíveis no Mongo.
 
@@ -205,22 +205,40 @@ void shouldOpenCircuitAfterFailuresAndUseFallback() {
 
 ### Regras de camada com ArchUnit
 
+O molde é o `conta-service/src/test/java/br/com/finance/conta/architecture/LayerRulesTest.java` (criado na E2·T5). Cada serviço copia a classe e troca só o `BASE_PACKAGE`. Resumo das regras:
+
 ```java
-@AnalyzeClasses(packages = "br.com.finance.transacao")
+@AnalyzeClasses(packages = LayerRulesTest.BASE_PACKAGE, importOptions = ImportOption.DoNotIncludeTests.class)
 class LayerRulesTest {
 
+    static final String BASE_PACKAGE = "br.com.finance.transacao";
+
+    // Sentido único: infra → application → domain
     @ArchTest
-    static final ArchRule layers = layeredArchitecture().consideringAllDependencies()
-            .layer("Domain").definedBy("..domain..")
-            .layer("Application").definedBy("..application..")
-            .layer("Infra").definedBy("..infra..")
+    static final ArchRule layersPointInward = layeredArchitecture().consideringAllDependencies()
+            .layer("Domain").definedBy(DOMAIN)
+            .layer("Application").definedBy(APPLICATION)
+            .layer("Infra").definedBy(INFRA)
             .whereLayer("Infra").mayNotBeAccessedByAnyLayer()
             .whereLayer("Application").mayOnlyBeAccessedByLayers("Infra")
             .whereLayer("Domain").mayOnlyBeAccessedByLayers("Application", "Infra");
 
+    // Lista de permissões: domain só usa Java e as exceções base do commons
     @ArchTest
-    static final ArchRule domainWithoutSpring = noClasses().that().resideInAPackage("..domain..")
-            .should().dependOnClassesThat().resideInAPackage("org.springframework..");
+    static final ArchRule domainIsPlainJava = classes().that().resideInAPackage(DOMAIN)
+            .should().onlyDependOnClassesThat().resideInAnyPackage("java..", DOMAIN, COMMONS_EXCEPTION);
+
+    // application também não conhece tecnologia; contratos de shared/ entram na lista quando usados
+    @ArchTest
+    static final ArchRule applicationIsTechnologyAgnostic = classes().that().resideInAPackage(APPLICATION)
+            .should().onlyDependOnClassesThat()
+            .resideInAnyPackage("java..", APPLICATION, DOMAIN, COMMONS_EXCEPTION);
+
+    @ArchTest
+    static final ArchRule noFieldInjection = NO_CLASSES_SHOULD_USE_FIELD_INJECTION;
+
+    @ArchTest
+    static final ArchRule noStandardStreams = NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS;
 }
 ```
 
