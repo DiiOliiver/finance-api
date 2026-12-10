@@ -3,11 +3,13 @@ package br.com.finance.commons.web;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import br.com.finance.commons.exception.BusinessException;
 import br.com.finance.commons.exception.ResourceNotFoundException;
+import br.com.finance.commons.exception.ServiceUnavailableException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import java.util.UUID;
@@ -54,6 +56,16 @@ class ProblemDetailsHandlerTest {
     }
 
     @Test
+    void shouldReturnServiceUnavailableWithRetryAfter() throws Exception {
+        // dado / quando / então
+        mockMvc.perform(get("/fake/unavailable"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(header().string("Retry-After", "30"))
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").value("conta-service is unavailable"));
+    }
+
+    @Test
     void shouldHideInternalMessageForUnexpectedException() throws Exception {
         // dado / quando / então
         mockMvc.perform(get("/fake/unexpected"))
@@ -94,6 +106,11 @@ class ProblemDetailsHandlerTest {
         @GetMapping("/fake/business")
         void business() {
             throw new BusinessException("Rule violated");
+        }
+
+        @GetMapping("/fake/unavailable")
+        void unavailable() {
+            throw new ServiceUnavailableException("conta-service is unavailable");
         }
 
         @GetMapping("/fake/unexpected")

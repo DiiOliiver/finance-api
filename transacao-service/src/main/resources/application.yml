@@ -1,3 +1,42 @@
+server:
+  # Porta fixa do serviço (tabela de microsserviços no README); o gateway fica na 8080.
+  port: 8082
+
 spring:
   application:
     name: transacao-service
+  threads:
+    virtual:
+      enabled: true
+  web:
+    # Mensagens de validação sempre em inglês, independente do locale da máquina ou do cliente.
+    locale: en
+    locale-resolver: fixed
+  jackson:
+    deserialization:
+      # Números com casas decimais viram BigDecimal, sem passar por double.
+      use-big-decimal-for-floats: true
+  mongodb:
+    # UUID como binário subtipo 4, legível no Mongo e igual entre os drivers.
+    representation:
+      uuid: standard
+  data:
+    mongodb:
+      # Índices só via Mongock, nunca criados pelo mapeamento.
+      auto-index-creation: false
+
+mongock:
+  migration-scan-package: br.com.finance.transacao.infra.persistence.mongo.migration
+  # Criação de índice não é transacional no Mongo; os ChangeUnits rodam fora de transação.
+  transactional: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # Só o necessário: nunca env, beans, configprops ou heapdump.
+        include: health, info, prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true

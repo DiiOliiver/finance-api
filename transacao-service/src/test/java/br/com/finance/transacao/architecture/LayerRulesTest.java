@@ -24,12 +24,11 @@ class LayerRulesTest {
     private static final String COMMONS_EXCEPTION = "br.com.finance.commons.exception..";
 
     // Sentido único: infra → application → domain.
-    // Camada "Infra" opcional enquanto o serviço não tem adaptadores (chegam na E3·T2).
     @ArchTest
     static final ArchRule layersPointInward = layeredArchitecture().consideringAllDependencies()
             .layer("Domain").definedBy(DOMAIN)
             .layer("Application").definedBy(APPLICATION)
-            .optionalLayer("Infra").definedBy(INFRA)
+            .layer("Infra").definedBy(INFRA)
             .whereLayer("Infra").mayNotBeAccessedByAnyLayer()
             .whereLayer("Application").mayOnlyBeAccessedByLayers("Infra")
             .whereLayer("Domain").mayOnlyBeAccessedByLayers("Application", "Infra");

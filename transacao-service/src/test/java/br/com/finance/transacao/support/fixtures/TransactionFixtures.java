@@ -2,6 +2,7 @@ package br.com.finance.transacao.support.fixtures;
 
 import br.com.finance.transacao.application.dto.AccountSummary;
 import br.com.finance.transacao.application.dto.RegisterTransactionCommand;
+import br.com.finance.transacao.application.dto.TransactionResponse;
 import br.com.finance.transacao.domain.model.Amount;
 import br.com.finance.transacao.domain.model.Currency;
 import br.com.finance.transacao.domain.model.Transaction;
@@ -44,6 +45,10 @@ public final class TransactionFixtures {
                 Currency.BRL,
                 DESCRIPTION,
                 OCCURRED_ON);
+    }
+
+    public static TransactionResponse aTransactionResponse() {
+        return TransactionResponse.from(anExpense());
     }
 
     public static AccountSummary anAccountSummary() {
