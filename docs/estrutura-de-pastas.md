@@ -158,6 +158,7 @@ transacao-service/
     │   │   │   │   ├── Transaction.java             entidade / agregado raiz
     │   │   │   │   ├── TransactionId.java           record com UUID
     │   │   │   │   ├── Amount.java                  value object: BigDecimal + moeda
+    │   │   │   │   ├── Currency.java                enum BRL / USD / EUR
     │   │   │   │   ├── TransactionType.java         enum INCOME / EXPENSE
     │   │   │   │   ├── TransactionStatus.java       enum ACTIVE / REVERSED
     │   │   │   │   └── Category.java
@@ -167,6 +168,7 @@ transacao-service/
     │   │   │   │   └── TransactionReversed.java
     │   │   │   └── exception/
     │   │   │       ├── InvalidTransactionException.java
+    │   │   │       ├── AccountNotFoundException.java    conta inexistente ou de outro usuário
     │   │   │       └── TransactionAlreadyReversedException.java
     │   │   │
     │   │   ├── application/                         ══ APLICAÇÃO (casos de uso) ══
