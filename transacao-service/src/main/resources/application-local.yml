@@ -1,0 +1,4 @@
+spring:
+  mongodb:
+    # Mongo do deploy/docker-compose.yml; credenciais vêm do deploy/.env.
+    uri: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@localhost:27017/transacao?authSource=admin&replicaSet=rs0

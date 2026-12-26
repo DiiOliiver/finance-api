@@ -279,6 +279,18 @@ curl -i -X POST http://localhost:8081/accounts \
 curl http://localhost:8081/accounts/<uuid>
 ```
 
+No `transacao-service` (porta 8082):
+
+```bash
+# Lançar uma despesa (201 + header Location; a categoria nasce UNCLASSIFIED)
+curl -i -X POST http://localhost:8082/transactions \
+  -H "Content-Type: application/json" \
+  -H "X-User-Id: 7f1c2a4e-3b5d-4c6e-8f90-1a2b3c4d5e6f" \
+  -d '{"accountId": "<uuid>", "type": "EXPENSE", "amount": 59.90, "currency": "BRL", "description": "Mercado", "occurredOn": "2026-01-14"}'
+```
+
+> Até a E3·T3 o `transacao-service` ainda não consulta o `conta-service`: o `POST` responde **503** com `Retry-After` e não grava nada.
+
 A documentação OpenAPI de cada serviço fica em `/swagger-ui.html` (ex.: http://localhost:8081/swagger-ui.html).
 
 Pelo gateway (a partir da Etapa 10):
@@ -292,7 +304,7 @@ curl -X POST http://localhost:8080/api/accounts \
 # Lançar uma despesa (use o id retornado acima)
 curl -X POST http://localhost:8080/api/transactions \
   -H "Content-Type: application/json" \
-  -d '{"accountId": "<uuid>", "type": "EXPENSE", "amount": 59.90, "description": "Mercado"}'
+  -d '{"accountId": "<uuid>", "type": "EXPENSE", "amount": 59.90, "currency": "BRL", "description": "Mercado", "occurredOn": "2026-01-14"}'
 ```
 
 ---

@@ -2,6 +2,7 @@ package br.com.finance.commons.web;
 
 import br.com.finance.commons.exception.BusinessException;
 import br.com.finance.commons.exception.ResourceNotFoundException;
+import br.com.finance.commons.exception.ServiceUnavailableException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.util.List;
@@ -36,6 +37,17 @@ public class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(BusinessException.class)
     ProblemDetail handleBusiness(BusinessException exception, HttpServletRequest request) {
         return problem(HttpStatus.UNPROCESSABLE_CONTENT, exception.getMessage(), request);
+    }
+
+    // Dependência fora do ar: o cliente recebe só o nome do destino e quando tentar de novo.
+    @ExceptionHandler(ServiceUnavailableException.class)
+    ResponseEntity<ProblemDetail> handleServiceUnavailable(
+            ServiceUnavailableException exception, HttpServletRequest request) {
+        log.warn("Dependency unavailable on {} {}: {}",
+                request.getMethod(), request.getRequestURI(), exception.getMessage());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(exception.retryAfter().toSeconds()))
+                .body(problem(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage(), request));
     }
 
     // Último recurso: o detalhe real vai só para o log.
